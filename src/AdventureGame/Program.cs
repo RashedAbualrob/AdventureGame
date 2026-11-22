@@ -1,6 +1,9 @@
-﻿using static AdventureGame.ICommand;
-using static AdventureGame.Room;
+﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using static AdventureGame.ICommand;
+using static AdventureGame.Room;
+
 
 namespace AdventureGame;
 
@@ -10,9 +13,10 @@ public class Program
 	public const string LOOK = "LOOK";
 	public const string GO = "GO";
 	public const string TAKE = "TAKE";
-    public const string DROP = "DROP";
-    public const string INVENTORY = "INVENTORY";
-    public const string USE = "USE";
+	public const string DROP = "DROP";
+	public const string INVENTORY = "INVENTORY";
+	public const string USE = "USE";
+	public const string OPEN = "OPEN";
 
 	private static ICommand? FindCommand(string verb, IReadOnlyList<ICommand> commands)
 	{
@@ -32,18 +36,25 @@ public class Program
 		Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
 		Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
 		Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.", false);
-		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
-        Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
-        Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
-		Lamp lamp = new Lamp("Lamp", "A sturdy oil lamp with a metal switch.");
+		Room storage = new Room("Storage", "A small storeroom with stacked wooden crates.");
 
-        gallery.PlaceItem(lamp);
-        gallery.PlaceItem(oldCoin);
-        gallery.PlaceItem(copperRing);
-        archive.PlaceItem(brassToken);
+		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
+		Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
+		Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
+		Lamp lamp = new Lamp("Lamp", "A sturdy oil lamp with a metal switch.");
+		Item ironKey = new Item("Iron Key", "A cold iron key with a square bow.");
+		Door ironDoor = new Door("Iron Door", ironKey);
+
+		gallery.PlaceItem(lamp);
+		gallery.PlaceItem(oldCoin);
+		gallery.PlaceItem(copperRing);
+		archive.PlaceItem(brassToken);
+		archive.PlaceItem(ironKey);
 
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
+		gallery.Connect(EAST, storage);
+		gallery.AttachDoor(EAST, ironDoor);
 
 		Player player = new Player(entrance);
 		IReadOnlyList<ICommand> commands = new ICommand[]
@@ -53,11 +64,13 @@ public class Program
 			new TakeCommand(),
 			new DropCommand(),
 			new InventoryCommand(),
-			new UseCommand()
+			new UseCommand(),
+			new OpenCommand()
 		};
 
-		Console.WriteLine("Adventure Game — Inheritance and Lamp Lab");
-		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {USE} <item name>, {INVENTORY}, {QUIT}.");
+		Console.WriteLine("Adventure Game — Doors and Keys Lab");
+		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
+			$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, {INVENTORY}, {QUIT}.");
 
 		ShowRoom(player);
 
@@ -68,7 +81,8 @@ public class Program
 
 			if (normalized.Length == 0)
 			{
-				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {USE} <item name>, {INVENTORY}, or {QUIT}.");
+				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
+					$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, {INVENTORY}, or {QUIT}.");
 				continue;
 			}
 
@@ -92,7 +106,8 @@ public class Program
 
 			if (selected is null)
 			{
-				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {USE} <item name>, {INVENTORY}, or {QUIT}.");
+				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
+					$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, {INVENTORY}, or {QUIT}.");
 				continue;
 			}
 
@@ -156,6 +171,16 @@ public class Program
 			string itemList = string.Join(", ", room.Items.Select(item => item.Name));
 			Console.WriteLine($"  Items: {itemList}");
 		}
+
+		foreach (string direction in new[] { NORTH, SOUTH, EAST, WEST })
+		{
+			Door? door = room.GetDoor(direction);
+			if (door is not null)
+			{
+				string state = door.IsOpen ? "open" : door.IsLocked ? "locked" : "closed";
+				Console.WriteLine($"  {direction} door: {door.Name} ({state})");
+			}
+		}
 	}
 
 	public static void PreviewExit(Room fromRoom, string direction)
@@ -163,6 +188,12 @@ public class Program
 		if (direction != NORTH && direction != SOUTH && direction != EAST && direction != WEST)
 		{
 			Console.WriteLine($"Unknown direction. Choose {NORTH}, {SOUTH}, {EAST}, or {WEST}.");
+			return;
+		}
+
+		if (!fromRoom.IsLit)
+		{
+			Console.WriteLine($"It is too dark in {fromRoom.Name} to see clearly {direction}.");
 			return;
 		}
 
@@ -178,6 +209,20 @@ public class Program
 		if (neighbor is null)
 		{
 			Console.WriteLine($"There is no connected room {direction} of {fromRoom.Name}.");
+			return;
+		}
+
+		Door? door = fromRoom.GetDoor(direction);
+
+		if (door is not null && !door.IsOpen)
+		{
+			Console.WriteLine($"The {door.Name} blocks the passage {direction} from {fromRoom.Name}.");
+			return;
+		}
+
+		if (!neighbor.IsLit)
+		{
+			Console.WriteLine($"The passage {direction} from {fromRoom.Name} leads into darkness.");
 			return;
 		}
 
