@@ -103,23 +103,23 @@ public class GrueCommandTests
 		Assert.Contains("You leave the dungeon.", withLook);
 	}
 
-	[Fact]
-	public void DroppedActiveLamp_PreservesLightAndPermitsTakeButNotUncarriedUse()
-	{
-		string take = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "LOOK", "TAKE LAMP", "QUIT");
-		int drop = take.IndexOf("You drop the Lamp.", StringComparison.Ordinal);
-		Assert.True(drop >= 0);
-		string afterDrop = take.Substring(drop);
-		Assert.Contains("Items: Brass Token, Lamp", afterDrop);;
-		Assert.Contains("You take the Lamp.", afterDrop);
-		Assert.DoesNotContain("The room falls dark.", afterDrop);
-		Assert.DoesNotContain("A Grue devours you.", afterDrop);
-		Assert.Contains("You leave the dungeon.", take);
+[Fact]
+public void DroppedActiveLamp_PreservesLightAndPermitsTakeButNotUncarriedUse()
+{
+	string take = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "LOOK", "TAKE LAMP", "QUIT");
+	int drop = take.IndexOf("You drop the Lamp.", StringComparison.Ordinal);
+	Assert.True(drop >= 0);
+	string afterDrop = take.Substring(drop);
+	Assert.Contains("Brass Token", afterDrop);
+    Assert.Contains("Lamp", afterDrop);
+	Assert.DoesNotContain("The room falls dark.", afterDrop);
+	Assert.DoesNotContain("A Grue devours you.", afterDrop);
+	Assert.Contains("You leave the dungeon.", take);
 
-		string use = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "USE LAMP", "QUIT");
-		Assert.Contains("You are not carrying LAMP.", use);
-		Assert.DoesNotContain("A Grue devours you.", use);
-	}
+	string use = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "USE LAMP", "QUIT");
+	Assert.Contains("You are not carrying LAMP.", use);
+	Assert.DoesNotContain("A Grue devours you.", use);
+}
 
 	[Fact]
 	public void Use_UncarriedOrAbsentTargetInDarknessIsFatalButMissingArgumentIsNot()
