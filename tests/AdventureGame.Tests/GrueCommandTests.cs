@@ -103,23 +103,23 @@ public class GrueCommandTests
 		Assert.Contains("You leave the dungeon.", withLook);
 	}
 
-[Fact]
-public void DroppedActiveLamp_PreservesLightAndPermitsTakeButNotUncarriedUse()
-{
-	string take = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "LOOK", "TAKE LAMP", "QUIT");
-	int drop = take.IndexOf("You drop the Lamp.", StringComparison.Ordinal);
-	Assert.True(drop >= 0);
-	string afterDrop = take.Substring(drop);
-	Assert.Contains("Brass Token", afterDrop);
-    Assert.Contains("Lamp", afterDrop);
-	Assert.DoesNotContain("The room falls dark.", afterDrop);
-	Assert.DoesNotContain("A Grue devours you.", afterDrop);
-	Assert.Contains("You leave the dungeon.", take);
+	[Fact]
+	public void DroppedActiveLamp_PreservesLightAndPermitsTakeButNotUncarriedUse()
+	{
+		string take = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "LOOK", "TAKE LAMP", "QUIT");
+		int drop = take.IndexOf("You drop the Lamp.", StringComparison.Ordinal);
+		Assert.True(drop >= 0);
+		string afterDrop = take.Substring(drop);
+		Assert.Contains("Brass Token", afterDrop);
+		Assert.Contains("Lamp", afterDrop);
+		Assert.DoesNotContain("The room falls dark.", afterDrop);
+		Assert.DoesNotContain("A Grue devours you.", afterDrop);
+		Assert.Contains("You leave the dungeon.", take);
 
-	string use = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "USE LAMP", "QUIT");
-	Assert.Contains("You are not carrying LAMP.", use);
-	Assert.DoesNotContain("A Grue devours you.", use);
-}
+		string use = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "DROP LAMP", "USE LAMP", "QUIT");
+		Assert.Contains("You are not carrying LAMP.", use);
+		Assert.DoesNotContain("A Grue devours you.", use);
+	}
 
 	[Fact]
 	public void Use_UncarriedOrAbsentTargetInDarknessIsFatalButMissingArgumentIsNot()
@@ -135,7 +135,7 @@ public void DroppedActiveLamp_PreservesLightAndPermitsTakeButNotUncarriedUse()
 		Assert.DoesNotContain("You leave the dungeon.", absent);
 
 		string malformed = Play("GO EAST", "GO NORTH", "USE", "GO SOUTH", "QUIT");
-		Assert.Contains("Use USE followed by an item name.", malformed);
+		Assert.Contains("Use USE <object> [ON <target>].", malformed);
 		Assert.Contains("You move SOUTH to Gallery.", malformed);
 		Assert.DoesNotContain("A Grue devours you.", malformed);
 		Assert.Contains("You leave the dungeon.", malformed);
@@ -213,117 +213,188 @@ public void DroppedActiveLamp_PreservesLightAndPermitsTakeButNotUncarriedUse()
 		Assert.DoesNotContain("A Grue devours you.", malformed);
 		Assert.Contains("You leave the dungeon.", malformed);
 	}
+
 	[Fact]
-public void Lever_PassageAppearsOnlyAfterInteractionAndPersists()
-{
-	string output = Play(
-		"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-		"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "GO NORTH",
-		"INTERACT LEVER", "LOOK", "GO NORTH", "GO SOUTH", "INTERACT LEVER",
-		"GO WEST", "INVENTORY", "GO EAST", "LOOK", "QUIT");
+	public void Lever_PassageAppearsOnlyAfterInteractionAndPersists()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "GO NORTH",
+			"INTERACT LEVER", "LOOK", "GO NORTH", "GO SOUTH", "INTERACT LEVER",
+			"GO WEST", "INVENTORY", "GO EAST", "LOOK", "QUIT");
 
-	int missing = output.IndexOf("There is no exit NORTH from Storage.", StringComparison.Ordinal);
-	int opened = output.IndexOf("You pull the Lever. A new passage opens to the NORTH.", StringComparison.Ordinal);
-	int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
-	int returned = output.IndexOf("You move SOUTH to Storage.", StringComparison.Ordinal);
-	int repeated = output.IndexOf("The Lever has already opened the passage.", StringComparison.Ordinal);
+		int missing = output.IndexOf("There is no exit NORTH from Storage.", StringComparison.Ordinal);
+		int opened = output.IndexOf("You pull the Lever. A new passage opens to the NORTH.", StringComparison.Ordinal);
+		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
+		int returned = output.IndexOf("You move SOUTH to Storage.", StringComparison.Ordinal);
+		int repeated = output.IndexOf("The Lever has already opened the passage.", StringComparison.Ordinal);
 
-	Assert.True(missing >= 0);
-	Assert.True(opened > missing);
-	Assert.True(entered > opened);
-	Assert.True(returned > entered);
-	Assert.True(repeated > returned);
+		Assert.True(missing >= 0);
+		Assert.True(opened > missing);
+		Assert.True(entered > opened);
+		Assert.True(returned > entered);
+		Assert.True(repeated > returned);
 
-	int crossedDoor = output.IndexOf("You move WEST to Gallery.", repeated, StringComparison.Ordinal);
-	Assert.True(crossedDoor > repeated);
-	int openDoor = output.IndexOf("  EAST door: Iron Door (open)", crossedDoor, StringComparison.Ordinal);
-	Assert.True(openDoor > crossedDoor);
-	int keyCarried = output.IndexOf(
-		"  - Iron Key: A cold iron key with a square bow.", crossedDoor, StringComparison.Ordinal);
-	Assert.True(keyCarried > openDoor);
-	int reenteredStorage = output.IndexOf("You move EAST to Storage.", keyCarried, StringComparison.Ordinal);
-	Assert.True(reenteredStorage > keyCarried);
+		int crossedDoor = output.IndexOf("You move WEST to Gallery.", repeated, StringComparison.Ordinal);
+		Assert.True(crossedDoor > repeated);
+		int openDoor = output.IndexOf("  EAST door: Iron Door (open)", crossedDoor, StringComparison.Ordinal);
+		Assert.True(openDoor > crossedDoor);
+		int keyCarried = output.IndexOf(
+			"  - Iron Key: A cold iron key with a square bow.", crossedDoor, StringComparison.Ordinal);
+		Assert.True(keyCarried > openDoor);
+		int reenteredStorage = output.IndexOf("You move EAST to Storage.", keyCarried, StringComparison.Ordinal);
+		Assert.True(reenteredStorage > keyCarried);
 
-	Assert.Contains("Mechanism: Lever (inactive)", output);
-	Assert.Contains("Mechanism: Lever (activated)", output);
-	Assert.Contains("NORTH: Workshop", output);
-	Assert.DoesNotContain("A Grue devours you.", output);
-	Assert.Contains("You leave the dungeon.", output);
-}
+		Assert.Contains("Mechanism: Lever (inactive)", output);
+		Assert.Contains("Mechanism: Lever (activated)", output);
+		Assert.Contains("NORTH: Workshop", output);
+		Assert.DoesNotContain("A Grue devours you.", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
 
-[Fact]
-public void Interact_MalformedIsSafeButWellFormedIsFatalInDarkness()
-{
-	string fatal = Play("GO EAST", "GO NORTH", "INTERACT LEVER", "QUIT");
-	Assert.Contains("A Grue devours you.", fatal);
-	Assert.DoesNotContain("You cannot interact with LEVER here.", fatal);
-	Assert.DoesNotContain("You pull the Lever.", fatal);
-	Assert.DoesNotContain("You leave the dungeon.", fatal);
+	[Fact]
+	public void Interact_MalformedIsSafeButWellFormedIsFatalInDarkness()
+	{
+		string fatal = Play("GO EAST", "GO NORTH", "INTERACT LEVER", "QUIT");
+		Assert.Contains("A Grue devours you.", fatal);
+		Assert.DoesNotContain("You cannot interact with LEVER here.", fatal);
+		Assert.DoesNotContain("You pull the Lever.", fatal);
+		Assert.DoesNotContain("You leave the dungeon.", fatal);
 
-	string unavailable = Play("GO EAST", "GO NORTH", "INTERACT MICROPHONE", "QUIT");
-	Assert.Contains("A Grue devours you.", unavailable);
-	Assert.DoesNotContain("You cannot interact with MICROPHONE here.", unavailable);
+		string unavailable = Play("GO EAST", "GO NORTH", "INTERACT MICROPHONE", "QUIT");
+		Assert.Contains("A Grue devours you.", unavailable);
+		Assert.DoesNotContain("You cannot interact with MICROPHONE here.", unavailable);
 
-	string malformed = Play("GO EAST", "GO NORTH", "INTERACT", "GO SOUTH", "QUIT");
-	Assert.Contains("Use INTERACT followed by an object name.", malformed);
-	Assert.Contains("You move SOUTH to Gallery.", malformed);
-	Assert.DoesNotContain("A Grue devours you.", malformed);
-	Assert.Contains("You leave the dungeon.", malformed);
-}
-[Fact]
-public void Goblin_TwoGuardedAttemptsWoundThenEndTheSession()
-{
-	string output = Play(
-		"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-		"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
-		"GO NORTH", "GO EAST", "GO EAST", "QUIT");
+		string malformed = Play("GO EAST", "GO NORTH", "INTERACT", "GO SOUTH", "QUIT");
+		Assert.Contains("Use INTERACT followed by an object name.", malformed);
+		Assert.Contains("You move SOUTH to Gallery.", malformed);
+		Assert.DoesNotContain("A Grue devours you.", malformed);
+		Assert.Contains("You leave the dungeon.", malformed);
+	}
 
-	int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
-	Assert.True(entered >= 0);
-	int first = output.IndexOf("You are Wounded.", entered, StringComparison.Ordinal);
-	Assert.True(first > entered);
-	int remained = output.IndexOf("You remain in Workshop.", first, StringComparison.Ordinal);
-	Assert.True(remained > first);
-	int fatal = output.IndexOf("The Goblin attacks again. You have been defeated.",
-		remained, StringComparison.Ordinal);
-	Assert.True(fatal > remained);
-	Assert.DoesNotContain("You remain in Workshop.", output.Substring(fatal));
-	Assert.DoesNotContain("You leave the dungeon.", output);
-	Assert.DoesNotContain("A Grue devours you.", output);
-}
+	[Fact]
+	public void Goblin_TwoGuardedAttemptsWoundThenEndTheSession()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+			"GO NORTH", "GO EAST", "GO EAST", "QUIT");
 
-[Fact]
-public void Goblin_WoundThenSouthRetreatDoesNotDefeat()
-{
-	string output = Play(
-		"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-		"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
-		"GO NORTH", "LOOK", "INVENTORY", "GO EAST", "GO SOUTH", "QUIT");
+		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
+		Assert.True(entered >= 0);
+		int first = output.IndexOf("You are Wounded.", entered, StringComparison.Ordinal);
+		Assert.True(first > entered);
+		int remained = output.IndexOf("You remain in Workshop.", first, StringComparison.Ordinal);
+		Assert.True(remained > first);
+		int fatal = output.IndexOf("The Goblin attacks again. You have been defeated.",
+			remained, StringComparison.Ordinal);
+		Assert.True(fatal > remained);
+		Assert.DoesNotContain("You remain in Workshop.", output.Substring(fatal));
+		Assert.DoesNotContain("You leave the dungeon.", output);
+		Assert.DoesNotContain("A Grue devours you.", output);
+	}
 
-	Assert.Contains("  Creature: Goblin", output);
-	int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
-	Assert.True(entered >= 0);
-	int wounded = output.IndexOf("You are Wounded.", entered, StringComparison.Ordinal);
-	Assert.True(wounded > entered);
-	int returned = output.IndexOf("You move SOUTH to Storage.", wounded, StringComparison.Ordinal);
-	Assert.True(returned > wounded);
-	Assert.DoesNotContain("You have been defeated.", output);
-	Assert.Contains("You leave the dungeon.", output);
-}
+	[Fact]
+	public void Goblin_WoundThenSouthRetreatDoesNotDefeat()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+			"GO NORTH", "LOOK", "INVENTORY", "GO EAST", "GO SOUTH", "QUIT");
 
-[Fact]
-public void Goblin_LookAndInventoryDoNotTriggerAnAttack()
-{
-	string output = Play(
-		"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-		"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
-		"GO NORTH", "LOOK", "INVENTORY", "GO SOUTH", "QUIT");
+		Assert.Contains("  Creature: Goblin", output);
+		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
+		Assert.True(entered >= 0);
+		int wounded = output.IndexOf("You are Wounded.", entered, StringComparison.Ordinal);
+		Assert.True(wounded > entered);
+		int returned = output.IndexOf("You move SOUTH to Storage.", wounded, StringComparison.Ordinal);
+		Assert.True(returned > wounded);
+		Assert.DoesNotContain("You have been defeated.", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
 
-	Assert.Contains("  Creature: Goblin", output);
-	Assert.Contains("You move SOUTH to Storage.", output);
-	Assert.DoesNotContain("You are Wounded.", output);
-	Assert.DoesNotContain("You have been defeated.", output);
-	Assert.Contains("You leave the dungeon.", output);
-}
+	[Fact]
+	public void Goblin_LookAndInventoryDoNotTriggerAnAttack()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+			"GO NORTH", "LOOK", "INVENTORY", "GO SOUTH", "QUIT");
 
+		Assert.Contains("  Creature: Goblin", output);
+		Assert.Contains("You move SOUTH to Storage.", output);
+		Assert.DoesNotContain("You are Wounded.", output);
+		Assert.DoesNotContain("You have been defeated.", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Items_PotionHealsAndWeaponDefeatOpensTheGuardedExit()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+			"INTERACT LEVER", "GO NORTH", "GO EAST", "TAKE POTION",
+			"USE POTION", "USE WEAPON ON GOBLIN", "GO EAST", "INVENTORY", "QUIT");
+
+		int wounded = output.IndexOf("You are Wounded.", StringComparison.Ordinal);
+		int healed = output.IndexOf("You drink the Potion and recover. You are Healthy.", StringComparison.Ordinal);
+		int defeated = output.IndexOf("The Goblin is defeated.", StringComparison.Ordinal);
+		int entered = output.IndexOf("You move EAST to Inner Hall.", StringComparison.Ordinal);
+		Assert.True(wounded >= 0);
+		Assert.True(healed > wounded);
+		Assert.True(defeated > healed);
+		Assert.True(entered > defeated);
+		Assert.DoesNotContain("A Grue devours you.", output);
+		Assert.DoesNotContain("You have been defeated.", output);
+		Assert.DoesNotContain("  - Potion:", output.Substring(entered));
+		Assert.Contains("  - Weapon:", output.Substring(entered));
+		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Items_HealthyPotionAndUnavailableNamedTargetHaveNoEffect()
+	{
+		string output = Play(
+			"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+			"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+			"USE WEAPON ON GOBLIN", "INTERACT LEVER", "GO NORTH", "TAKE POTION",
+			"USE POTION", "INVENTORY", "QUIT");
+
+		Assert.Contains("There is no matching Goblin here. Nothing happens.", output);
+		Assert.Contains("You are already Healthy. The Potion is not needed.", output);
+		Assert.Contains("  - Potion:", output);
+		Assert.DoesNotContain("You are Wounded.", output);
+		Assert.DoesNotContain("You have been defeated.", output);
+	}
+
+	[Fact]
+	public void Items_TargetedUseSyntaxAndDarknessPrecedence()
+	{
+		UseCommand command = new UseCommand();
+		Assert.True(command.HasValidArguments(new[] { "USE", "IRON", "SWORD", "on", "CAVE", "GOBLIN" }, out _));
+		Assert.True(UseCommand.TryParseArguments("IRON SWORD on CAVE GOBLIN", out string item, out string? target));
+		Assert.Equal("IRON SWORD", item);
+		Assert.Equal("CAVE GOBLIN", target);
+		Assert.False(command.HasValidArguments(new[] { "USE", "WEAPON", "ON" }, out _));
+		Assert.False(command.HasValidArguments(new[] { "USE", "ON", "GOBLIN" }, out _));
+		Assert.False(command.HasValidArguments(new[] { "USE", "WEAPON", "ON", "GOBLIN", "ON", "OTHER" }, out _));
+		string malformed = Play("GO EAST", "GO NORTH", "USE WEAPON ON", "QUIT");
+		Assert.DoesNotContain("A Grue devours you.", malformed);
+		string unsafeUse = Play("GO EAST", "GO NORTH", "USE WEAPON ON GOBLIN", "QUIT");
+		Assert.Contains("A Grue devours you.", unsafeUse);
+		string targetedLamp = Play("GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "USE LAMP", "USE LAMP ON GOBLIN", "QUIT");
+		Assert.Contains("A Grue devours you.", targetedLamp);
+	}
+
+	[Fact]
+	public void Items_UnlitUnsafeUseIsInterruptedBeforeItsNormalEffect()
+	{
+		string output = Play("GO EAST", "GO NORTH", "USE POTION", "QUIT");
+
+		Assert.Contains("A Grue devours you. You have been defeated.", output);
+		Assert.DoesNotContain("You are not carrying POTION.", output);
+		Assert.DoesNotContain("You drink the Potion", output);
+		Assert.DoesNotContain("You leave the dungeon.", output);
+	}
 }
